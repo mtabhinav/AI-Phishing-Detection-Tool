@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🛡️ AI Phishing URL Scanner</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: radial-gradient(circle at top left, #00d9ff22, transparent 55%),
+                        radial-gradient(circle at bottom right, #00ff8830, transparent 55%),
+                        linear-gradient(135deg, #050816 0%, #0b1020 40%, #050816 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+            color: #fff;
+        }
+        .container {
+            background: rgba(255,255,255,0.04);
+            backdrop-filter: blur(18px);
+            padding: 2.4rem 2.6rem;
+            border-radius: 26px;
+            border: 1px solid rgba(255,255,255,0.16);
+            width: 100%;
+            max-width: 1040px;
+            box-shadow: 0 30px 80px rgba(0,0,0,0.55);
+            position: relative;
+            overflow: hidden;
+        }
+        .container::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at top center, #00d9ff18, transparent 60%);
+            pointer-events: none;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+            position: relative;
+            z-index: 1;
+        }
+        .header-main {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+        .header h1 {
+            font-size: 2.1rem;
+            background: linear-gradient(110deg, #00e5ff, #00ffcc, #a3ffb0);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 0.02em;
+        }
+        .header p {
+            color: rgba(255,255,255,0.75);
+            font-size: 0.96rem;
+        }
+        .header-badge {
+            padding: 0.45rem 0.9rem;
+            border-radius: 999px;
+            border: 1px solid rgba(0,217,255,0.5);
+            font-size: 0.78rem;
+            color: rgba(255,255,255,0.85);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            background: linear-gradient(135deg, rgba(0,217,255,0.16), rgba(0,255,136,0.08));
+            box-shadow: 0 0 20px rgba(0,217,255,0.16);
+        }
+        .header-badge span.dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 999px;
+            background: #00ff88;
+            box-shadow: 0 0 10px #00ff88;
+        }
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+            gap: 2rem;
+            position: relative;
+            z-index: 1;
+        }
+        .panel {
+            padding: 1.4rem 1.6rem;
+            border-radius: 18px;
+            background: linear-gradient(145deg, rgba(7, 15, 40, 0.95), rgba(10, 24, 60, 0.98));
+            border: 1px solid rgba(255,255,255,0.06);
+        }
+        .panel-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            margin-bottom: 1.2rem;
+        }
+        .panel-heading h2 {
+            font-size: 1.05rem;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: rgba(255,255,255,0.86);
+        }
+        .panel-heading small {
+            font-size: 0.8rem;
+            color: rgba(255,255,255,0.6);
+        }
+        .chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.2rem 0.65rem;
+            border-radius: 999px;
+            background: rgba(0,0,0,0.4);
+            border: 1px solid rgba(255,255,255,0.12);
+            font-size: 0.75rem;
+            color: rgba(255,255,255,0.7);
+        }
+        .input-group {
+            margin-bottom: 1.3rem;
+        }
+        .input-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            font-size: 0.9rem;
+            color: rgba(255,255,255,0.86);
+        }
+        .input-group input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 12px;
+            background: radial-gradient(circle at top left, rgba(255,255,255,0.08), rgba(0,0,0,0.9));
+            color: #fff;
+            font-size: 0.98rem;
+            transition: border-color 0.22s, box-shadow 0.22s, transform 0.08s;
+        }
+        .input-group input:focus {
+            outline: none;
+            border-color: #00d9ff;
+            box-shadow: 0 0 0 1px rgba(0,217,255,0.7);
+            transform: translateY(-1px);
+        }
+        .input-group input::placeholder {
+            color: rgba(255,255,255,0.45);
+        }
+        .helper-text {
+            margin-top: 0.4rem;
+            font-size: 0.8rem;
+            color: rgba(255,255,255,0.6);
+        }
+        .btn {
+            width: 100%;
+            padding: 13px 16px;
+            background: linear-gradient(135deg, #00d9ff, #00ff88);
+            color: #020817;
+            border: none;
+            border-radius: 999px;
+            font-size: 1.02rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.16s ease-out, box-shadow 0.16s ease-out, filter 0.16s;
+            box-shadow: 0 16px 45px rgba(0,217,255,0.38);
+        }
+        .btn:hover {
+            transform: translateY(-1.5px) scale(1.01);
+            box-shadow: 0 20px 55px rgba(0,217,255,0.52);
+            filter: brightness(1.03);
+        }
+        .btn:active {
+            transform: translateY(0) scale(0.99);
+            box-shadow: 0 10px 30px rgba(0,217,255,0.35);
+        }
+        .btn:disabled {
+            background: linear-gradient(135deg, rgba(255,255,255,0.4), rgba(180,180,180,0.35));
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        #result {
+            margin-top: 1.5rem;
+            padding: 1.3rem 1.4rem;
+            border-radius: 16px;
+            display: none;
+            animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .safe {
+            background: linear-gradient(135deg, rgba(0,255,136,0.14), rgba(0,120,80,0.6));
+            border: 1px solid #00ff88;
+        }
+        .phishing {
+            background: linear-gradient(135deg, rgba(255,71,87,0.18), rgba(160,30,40,0.75));
+            border: 1px solid #ff6b81;
+        }
+        .suspicious {
+            background: linear-gradient(135deg, rgba(255, 193, 7, 0.14), rgba(140, 90, 0, 0.65));
+            border: 1px solid rgba(255, 193, 7, 0.9);
+        }
+        .high-risk {
+            background: linear-gradient(135deg, rgba(255, 120, 0, 0.16), rgba(140, 35, 0, 0.7));
+            border: 1px solid rgba(255, 120, 0, 0.95);
+        }
+        .result-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 0.8rem;
+        }
+        .result-header span.tag {
+            padding: 0.15rem 0.6rem;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            background: rgba(0,0,0,0.35);
+            border: 1px solid rgba(255,255,255,0.23);
+        }
+        .metric {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid rgba(255,255,255,0.15);
+            font-size: 0.94rem;
+        }
+        .metric:last-child {
+            border-bottom: none;
+        }
+        .metric span {
+            color: rgba(255,255,255,0.75);
+        }
+        .metric strong {
+            font-weight: 600;
+        }
+        .risk-factors {
+            margin-top: 1.1rem;
+            padding-top: 1rem;
+            border-top: 1px dashed rgba(255,255,255,0.35);
+        }
+        .risk-factors h4 {
+            margin-bottom: 0.6rem;
+            font-size: 0.96rem;
+        }
+        .risk-factors ul {
+            margin-left: 1.2rem;
+            font-size: 0.86rem;
+        }
+        .risk-factors li {
+            margin: 0.35rem 0;
+            color: rgba(255,255,255,0.95);
+        }
+        .tips-list {
+            list-style: none;
+            margin-top: 0.4rem;
+        }
+        .tips-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.4rem;
+            margin-bottom: 0.5rem;
+            font-size: 0.86rem;
+            color: rgba(255,255,255,0.9);
+        }
+        .tips-list li span.bullet {
+            color: #00ff88;
+            margin-top: 0.06rem;
+        }
+        .tip-note {
+            font-size: 0.78rem;
+            margin-top: 0.4rem;
+            color: rgba(255,255,255,0.65);
+        }
+        .thoughts {
+            margin-top: 1rem;
+            padding: 0.7rem 0.8rem;
+            border-radius: 10px;
+            background: rgba(5, 12, 35, 0.9);
+            border: 1px solid rgba(255,255,255,0.08);
+            font-size: 0.8rem;
+            color: rgba(255,255,255,0.82);
+        }
+        .thoughts-title {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            margin-bottom: 0.25rem;
+            font-weight: 600;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: rgba(255,255,255,0.75);
+        }
+        .thoughts-text {
+            line-height: 1.4;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 2rem;
+            padding-top: 1.1rem;
+            border-top: 1px solid rgba(255,255,255,0.12);
+            font-size: 0.82rem;
+            color: rgba(255,255,255,0.7);
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+        .footer a {
+            color: #00d9ff;
+            text-decoration: none;
+        }
+        .footer a:hover {
+            text-decoration: underline;
+        }
+        .footer span {
+            font-size: 0.78rem;
+            color: rgba(255,255,255,0.6);
+        }
+        @media (max-width: 900px) {
+            .layout {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+        @media (max-width: 720px) {
+            .container {
+                padding: 1.6rem 1.5rem 1.8rem;
+            }
+            .header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .header h1 {
+                font-size: 1.8rem;
+            }
+        }
+        @media (max-width: 480px) {
+            body {
+                padding: 12px;
+            }
+            .container {
+                padding: 1.4rem 1.2rem 1.6rem;
+                border-radius: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="header-main">
+                <h1>🛡️ AI Phishing URL Scanner</h1>
+                <p>Scan suspicious links with AI before you click.</p>
+            </div>
+            <div class="header-badge">
+                <span class="dot"></span>
+                Real‑time analysis • Client‑friendly report
+            </div>
+        </div>
+
+        <div class="layout">
+            <!-- Scanner panel -->
+            <div class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <h2>Quick Scan</h2>
+                        <small>Paste a URL you’re not 100% sure about.</small>
+                    </div>
+                    <div class="chip">
+                        🔒 Zero‑trust mindset
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="urlInput">URL to analyze</label>
+                    <input type="text" id="urlInput" placeholder="https://secure.your-bank.com/login">
+                    <p class="helper-text">Tip: Never log in through links from email or SMS. Type the address manually when possible.</p>
+                </div>
+
+                <button id="scanBtn" class="btn" onclick="scanUrl()">🔍 Scan URL for phishing</button>
+
+                <div id="result"></div>
+            </div>
+
+            <!-- Cybersecurity education panel -->
+            <div class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <h2>Stay Cyber‑Safe</h2>
+                        <small>Quick checks before you trust any link.</small>
+                    </div>
+                    <div class="chip">
+                        📚 Security Guidance
+                    </div>
+                </div>
+
+                <ul class="tips-list">
+                    <li>
+                        <span class="bullet">•</span>
+                        <span><strong>Check the domain, not the logo.</strong> Attackers clone entire sites but slightly change the address (e.g., "paypaI.com" instead of "paypal.com").</span>
+                    </li>
+                    <li>
+                        <span class="bullet">•</span>
+                        <span><strong>Look for HTTPS, but don’t rely on it alone.</strong> A padlock means the connection is encrypted, not that the site is honest.</span>
+                    </li>
+                    <li>
+                        <span class="bullet">•</span>
+                        <span><strong>Avoid links in urgent messages.</strong> “Your account will be closed in 24 hours” is classic phishing pressure.</span>
+                    </li>
+                    <li>
+                        <span class="bullet">•</span>
+                        <span><strong>Never enter credentials after being redirected.</strong> Instead, open a new tab and navigate to the official site yourself.</span>
+                    </li>
+                    <li>
+                        <span class="bullet">•</span>
+                        <span><strong>Enable multi‑factor authentication (MFA).</strong> Even if you fall for a phishing link, MFA can stop attackers from logging in.</span>
+                    </li>
+                </ul>
+
+                <p class="tip-note">
+                    This tool helps you assess risk signals in a URL, but <strong>it can’t guarantee absolute safety</strong>. Combine AI analysis with your own judgment and your organization’s security policies.
+                </p>
+
+                <div class="thoughts">
+                    <div class="thoughts-title">
+                        💡 <span>Security thought of the day</span>
+                    </div>
+                    <p class="thoughts-text" id="thoughtText">
+                        Most successful breaches start with a single click. Slowing down for five seconds to verify a link is often the cheapest security control you’ll ever deploy.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Powered by machine learning‑based phishing detection • <a href="/docs" target="_blank">Explore the API</a></p>
+            <span>Use this scanner as an extra layer of defense, not a replacement for secure browsing habits and training.</span>
+        </div>
+    </div>
+
+    <script>
+        async function scanUrl() {
+            const urlInput = document.getElementById('urlInput');
+            const resultDiv = document.getElementById('result');
+            const btn = document.getElementById('scanBtn');
+            const url = urlInput.value.trim();
+
+            if (!url) {
+                alert("Please enter a URL to scan");
+                return;
+            }
+
+            // Loading state
+            btn.disabled = true;
+            btn.innerHTML = "⏳ Scanning...";
+            resultDiv.style.display = 'none';
+
+            try {
+                const response = await fetch('/scan', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url: url })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.detail || 'Scan failed');
+                }
+
+                // Display result
+                resultDiv.style.display = 'block';
+                
+                // 4-state display (with HTTP exception):
+                // - is_phishing OR CRITICAL => phishing (red)
+                // - HIGH => high-risk (orange)
+                // - MEDIUM => suspicious (yellow)
+                // - LOW => safe (green)
+                // Exception: if URL is HTTP (risk factor "Not using HTTPS"), show RED.
+                const level = (data.risk_level || 'LOW').toUpperCase();
+                const riskFactors = Array.isArray(data.risk_factors) ? data.risk_factors : [];
+                const hasNoHttps = riskFactors.includes('Not using HTTPS');
+
+                const isCritical = data.is_phishing || level === 'CRITICAL' || hasNoHttps;
+                const isHigh = !isCritical && level === 'HIGH';
+                const isMedium = !isCritical && !isHigh && level === 'MEDIUM';
+
+                if (isCritical) {
+                    resultDiv.className = 'phishing';
+                    const headerText = (data.is_phishing || level === 'CRITICAL')
+                        ? '🚨 Phishing / Unsafe URL'
+                        : '🚨 High risk URL (HTTP)';
+                    resultDiv.innerHTML = `
+                        <div class="result-header">
+                            ${headerText}
+                            <span class="tag">${level} risk</span>
+                        </div>
+                        <div class="metric"><span>Confidence:</span><strong>${(data.confidence * 100).toFixed(1)}%</strong></div>
+                        <div class="metric"><span>Risk Score:</span><strong>${data.risk_score}/100</strong></div>
+                        <div class="metric"><span>Risk Level:</span><strong>${data.risk_level}</strong></div>
+                        ${data.domain_age ? `<div class="metric"><span>Domain age:</span><strong>${data.domain_age} days</strong></div>` : ''}
+                        ${data.ssl_issuer ? `<div class="metric"><span>SSL issuer:</span><strong>${data.ssl_issuer}</strong></div>` : ''}
+                        ${data.brand_similarity !== undefined ? `<div class="metric"><span>Brand similarity:</span><strong>${(data.brand_similarity*100).toFixed(1)}%</strong></div>` : ''}
+                        ${data.risk_factors && data.risk_factors.length > 0 ? `
+                        <div class="risk-factors">
+                            <h4>Why this looks unsafe:</h4>
+                            <ul>${data.risk_factors.map(f => `<li>${f}</li>`).join('')}</ul>
+                        </div>` : ''}
+                    `;
+                } else if (isHigh) {
+                    resultDiv.className = 'high-risk';
+                    resultDiv.innerHTML = `
+                        <div class="result-header">
+                            ⚠️ High risk URL
+                            <span class="tag">Verify carefully</span>
+                        </div>
+                        <div class="metric"><span>Confidence:</span><strong>${(data.confidence * 100).toFixed(1)}%</strong></div>
+                        <div class="metric"><span>Risk Score:</span><strong>${data.risk_score}/100</strong></div>
+                        <div class="metric"><span>Risk Level:</span><strong>${data.risk_level}</strong></div>
+                        ${data.domain_age ? `<div class="metric"><span>Domain age:</span><strong>${data.domain_age} days</strong></div>` : ''}
+                        ${data.ssl_issuer ? `<div class="metric"><span>SSL issuer:</span><strong>${data.ssl_issuer}</strong></div>` : ''}
+                        ${data.brand_similarity !== undefined ? `<div class="metric"><span>Brand similarity:</span><strong>${(data.brand_similarity*100).toFixed(1)}%</strong></div>` : ''}
+                        ${data.risk_factors && data.risk_factors.length > 0 ? `
+                        <div class="risk-factors">
+                            <h4>Why this looks risky:</h4>
+                            <ul>${data.risk_factors.map(f => `<li>${f}</li>`).join('')}</ul>
+                        </div>` : ''}
+                    `;
+                } else if (isMedium) {
+                    resultDiv.className = 'suspicious';
+                    resultDiv.innerHTML = `
+                        <div class="result-header">
+                            ⚠️ Suspicious URL
+                            <span class="tag">Needs verification</span>
+                        </div>
+                        <div class="metric"><span>Confidence:</span><strong>${(data.confidence * 100).toFixed(1)}%</strong></div>
+                        <div class="metric"><span>Risk Score:</span><strong>${data.risk_score}/100</strong></div>
+                        <div class="metric"><span>Risk Level:</span><strong>${data.risk_level}</strong></div>
+                        ${data.domain_age ? `<div class="metric"><span>Domain age:</span><strong>${data.domain_age} days</strong></div>` : ''}
+                        ${data.ssl_issuer ? `<div class="metric"><span>SSL issuer:</span><strong>${data.ssl_issuer}</strong></div>` : ''}
+                        ${data.brand_similarity !== undefined ? `<div class="metric"><span>Brand similarity:</span><strong>${(data.brand_similarity*100).toFixed(1)}%</strong></div>` : ''}
+                        ${data.risk_factors && data.risk_factors.length > 0 ? `
+                        <div class="risk-factors">
+                            <h4>Why this looks risky:</h4>
+                            <ul>${data.risk_factors.map(f => `<li>${f}</li>`).join('')}</ul>
+                        </div>` : ''}
+                    `;
+                } else {
+                    resultDiv.className = 'safe';
+                    resultDiv.innerHTML = `
+                        <div class="result-header">
+                            ✅ No strong phishing signals
+                            <span class="tag">Keep staying cautious</span>
+                        </div>
+                        <div class="metric"><span>Confidence:</span><strong>${(data.confidence * 100).toFixed(1)}%</strong></div>
+                        <div class="metric"><span>Risk Score:</span><strong>${data.risk_score}/100</strong></div>
+                        <div class="metric"><span>Risk Level:</span><strong>${data.risk_level}</strong></div>
+                        ${data.domain_age ? `<div class="metric"><span>Domain age:</span><strong>${data.domain_age} days</strong></div>` : ''}
+                        ${data.ssl_issuer ? `<div class="metric"><span>SSL issuer:</span><strong>${data.ssl_issuer}</strong></div>` : ''}
+                        ${data.brand_similarity !== undefined ? `<div class="metric"><span>Brand similarity:</span><strong>${(data.brand_similarity*100).toFixed(1)}%</strong></div>` : ''}
+                    `;
+                }
+            } catch (error) {
+                resultDiv.style.display = 'block';
+                resultDiv.className = 'phishing';
+                resultDiv.innerHTML = `
+                    <div class="result-header">
+                        ❌ Scan Error
+                        <span class="tag">Server / network</span>
+                    </div>
+                    <p>${error.message}</p>
+                    <p style="margin-top:0.5rem;font-size:0.86rem;color:rgba(255,255,255,0.75)">
+                        Make sure the backend is running at <strong>http://localhost:8888</strong> and try again.
+                    </p>
+                `;
+                console.error('Scan error:', error);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = "🔍 Scan URL";
+            }
+        }
+
+        // Allow Enter key to trigger scan
+        document.getElementById('urlInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') scanUrl();
+        });
+
+        // Rotate security thoughts
+        const thoughts = [
+            "Most successful breaches start with a single click. Slowing down for five seconds to verify a link is often the cheapest security control you’ll ever deploy.",
+            "Treat unexpected login prompts like strangers at your front door: verify who they are before you open anything.",
+            "If a message creates panic or pressure, that’s a signal to pause, not to rush. Urgency is a core ingredient of phishing.",
+            "Security isn’t about never making mistakes — it’s about having enough layers (training, tools, MFA) so one mistake doesn’t become a breach."
+        ];
+        const thoughtEl = document.getElementById('thoughtText');
+        let thoughtIndex = 0;
+        setInterval(() => {
+            thoughtIndex = (thoughtIndex + 1) % thoughts.length;
+            thoughtEl.textContent = thoughts[thoughtIndex];
+        }, 12000);
+
+        // Auto-focus input on load
+        document.getElementById('urlInput').focus();
+    </script>
+</body>
+</html>
